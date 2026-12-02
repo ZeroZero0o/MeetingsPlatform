@@ -1,5 +1,6 @@
 require('dotenv').config();
 
+const http = require('http');
 const express = require('express');
 const meetingsRouter = require('./routes/meetings');
 const agendasRouter = require('./routes/agendas');
@@ -9,10 +10,16 @@ const profileRouter = require('./routes/profile');
 const cors = require('./middleware/cors');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { mongoose } = require('../models');
+const { initSocket } = require('./socket');
 
 const app = express();
 const port = process.env.PORT || 3000;
 const mongoUri = process.env.MONGO_URI || 'mongodb://localhost:27017/meetings';
+
+// HTTP-сервер для Express + Socket.IO (WebSocket).
+const server = http.createServer(app);
+const io = initSocket(server);
+app.set('io', io);
 
 app.use(cors);
 app.use(express.json());
@@ -48,7 +55,7 @@ if (!process.env.JWT_SECRET) {
 
 mongoose.connect(mongoUri)
   .then(() => {
-    app.listen(port, () => {
+    server.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
       console.log('MongoDB connected');
     });

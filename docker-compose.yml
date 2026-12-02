@@ -2,8 +2,9 @@ services:
   mongo:
     image: mongo:7
     container_name: meetings-mongo
-    ports:
-      - "27017:27017"
+    # В данном окружении bridge-сеть Docker не работает (не резолвится DNS
+    # и не пробрасываются порты), поэтому используем сеть хоста.
+    network_mode: host
     volumes:
       - meetings_mongodata:/data/db
     healthcheck:
@@ -17,12 +18,11 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: meetings-api
-    ports:
-      - "3000:3000"
+    network_mode: host
     environment:
       NODE_ENV: development
       PORT: 3000
-      MONGO_URI: mongodb://mongo:27017/meetings
+      MONGO_URI: mongodb://localhost:27017/meetings
       JWT_SECRET: ${JWT_SECRET:-meetings-course-jwt-secret-7f3a9c2e1b}
     volumes:
       # Исходники монтируются для hot-reload (nodemon).
@@ -40,8 +40,7 @@ services:
       context: ./client
       dockerfile: Dockerfile
     container_name: meetings-client
-    ports:
-      - "5173:5173"
+    network_mode: host
     volumes:
       # Монтируются только исходники для hot-reload (Vite HMR).
       # node_modules берётся из образа.

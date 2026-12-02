@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 
-// Вложенный документ (подсхема) вопроса повестки.
-// В реляционной PostgreSQL это была отдельная таблица AgendaItems.
+
 const agendaItemSchema = new mongoose.Schema({
   sortOrder: {
     type: Number,
@@ -35,7 +34,7 @@ const agendaSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    // Вложенный массив документов: вопросы повестки хранятся внутри повестки.
+
     items: {
       type: [agendaItemSchema],
       default: [],

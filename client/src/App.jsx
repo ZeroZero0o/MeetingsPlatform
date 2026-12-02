@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import LoginForm from './components/LoginForm.jsx';
 import MeetingList from './components/MeetingList.jsx';
+import MeetingChat from './components/MeetingChat.jsx';
 import { getToken, getStoredUser, clearAuth } from './api.js';
 import './App.css';
 
@@ -29,7 +30,7 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <h1>Система управления собраниями и встречами</h1>
-        <p className="app-subtitle">Лабораторная работа №5 — работа с REST API</p>
+        <p className="app-subtitle">Лабораторная работа №7 — реальное время (WebSocket / Socket.IO)</p>
         <div className="app-user">
           <span>{user.email}</span>
           <button type="button" className="button-secondary" onClick={handleLogout}>
@@ -39,6 +40,7 @@ export default function App() {
       </header>
       <main className="app-main">
         <MeetingList />
+        <MeetingChat user={user} />
       </main>
     </div>
   );

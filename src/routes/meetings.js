@@ -94,7 +94,15 @@ router.get('/:id', asyncHandler(async (req, res) => {
 
 router.post('/', authenticate, asyncHandler(async (req, res) => {
   const meeting = await Meeting.create(buildMeeting(req.body));
-  res.status(201).json(formatMeeting(meeting));
+  const formatted = formatMeeting(meeting);
+
+  // Реалтайм-уведомление всем клиентам о создании встречи.
+  const io = req.app.get('io');
+  if (io) {
+    io.emit('meeting:created', formatted);
+  }
+
+  res.status(201).json(formatted);
 }));
 
 router.put('/:id', authenticate, asyncHandler(async (req, res) => {
@@ -106,7 +114,14 @@ router.put('/:id', authenticate, asyncHandler(async (req, res) => {
   if (!meeting) {
     throw createError(404, 'Встреча не найдена');
   }
-  res.json(formatMeeting(meeting));
+  const formatted = formatMeeting(meeting);
+
+  const io = req.app.get('io');
+  if (io) {
+    io.emit('meeting:updated', formatted);
+  }
+
+  res.json(formatted);
 }));
 
 router.delete('/:id', authenticate, isAdmin, asyncHandler(async (req, res) => {
@@ -115,6 +130,12 @@ router.delete('/:id', authenticate, isAdmin, asyncHandler(async (req, res) => {
   if (!meeting) {
     throw createError(404, 'Встреча не найдена');
   }
+
+  const io = req.app.get('io');
+  if (io) {
+    io.emit('meeting:deleted', { id });
+  }
+
   res.json({ message: 'Встреча удалена', id });
 }));
 

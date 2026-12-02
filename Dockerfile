@@ -5,6 +5,10 @@ WORKDIR /app
 # Гарантируем установку dev-зависимостей (nodemon).
 ENV NODE_ENV=development
 
+# В node:20-alpine установлен npm 10.8.2, в котором есть баг
+# «Exit handler never called!» при установке зависимостей. Обновляем npm.
+RUN npm install -g npm@10.9.2
+
 # Манифесты — для кэширования слоя зависимостей.
 COPY package*.json ./
 

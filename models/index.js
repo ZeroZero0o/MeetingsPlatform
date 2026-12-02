@@ -3,6 +3,7 @@ const User = require('./User');
 const Meeting = require('./Meeting');
 const Agenda = require('./Agenda');
 const Protocol = require('./Protocol');
+const Message = require('./Message');
 
 module.exports = {
   mongoose,
@@ -10,4 +11,5 @@ module.exports = {
   Meeting,
   Agenda,
   Protocol,
+  Message,
 };
