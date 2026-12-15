@@ -1,0 +1,2 @@
+# Скрипты всегда с LF — иначе ломается shebang (#!/bin/sh) в Linux-контейнерах.
+*.sh text eol=lf

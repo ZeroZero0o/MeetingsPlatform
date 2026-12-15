@@ -4,8 +4,6 @@ services:
     container_name: meetings-mongo
     environment:
       MONGO_INITDB_DATABASE: meetings
-    ports:
-      - "27017:27017"
     volumes:
       # Том для сохранения данных БД между перезапусками.
       - meetings_mongodata:/data/db
@@ -27,8 +25,6 @@ services:
       JWT_SECRET: ${JWT_SECRET:-meetings-course-jwt-secret-7f3a9c2e1b}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-Календарь встреч <onboarding@resend.dev>}
-    ports:
-      - "3000:3000"
     depends_on:
       mongo:
         condition: service_healthy
@@ -45,7 +41,7 @@ services:
       dockerfile: Dockerfile
     container_name: meetings-client
     ports:
-      - "80:80"
+      - "1315:80"
     depends_on:
       api:
         condition: service_healthy
@@ -58,7 +54,7 @@ services:
     environment:
       ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/meetings
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     depends_on:
       - mongo
     restart: unless-stopped
