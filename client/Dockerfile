@@ -1,20 +1,19 @@
-FROM node:20-alpine
+# Этап 1: сборка React-приложения.
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Гарантируем установку dev-зависимостей (vite, @vitejs/plugin-react).
-ENV NODE_ENV=development
-
-# Обновляем npm (в node:20-alpine npm 10.8.2 имеет баг «Exit handler never called!»).
-RUN npm install -g npm@10.9.2
-
-# Манифесты — для кэширования слоя зависимостей.
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
-# Исходники клиента (Vite + React).
 COPY . .
+RUN npm run build
 
-EXPOSE 5173
+# Этап 2: раздача статических файлов через Nginx.
+FROM nginx:alpine
 
-CMD ["npm", "run", "dev"]
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

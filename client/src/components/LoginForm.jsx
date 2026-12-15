@@ -3,6 +3,7 @@ import { login, register, setAuth, getErrorMessage } from '../api.js';
 
 export default function LoginForm({ onAuth }) {
   const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,17 +22,11 @@ export default function LoginForm({ onAuth }) {
     setError(null);
 
     try {
-      if (isLogin) {
-        const { token, user } = await login(email, password);
-        setAuth(token, user);
-        onAuth(user);
-      } else {
-        await register(email, password);
-        // После регистрации сразу входим, чтобы получить JWT-токен.
-        const { token, user } = await login(email, password);
-        setAuth(token, user);
-        onAuth(user);
-      }
+      const { token, user } = isLogin
+        ? await login(email, password)
+        : await register(name, email, password);
+      setAuth(token, user);
+      onAuth(user);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -42,10 +37,24 @@ export default function LoginForm({ onAuth }) {
   return (
     <div className="login-page">
       <form className="login-card" onSubmit={handleSubmit}>
-        <h1>Система управления собраниями</h1>
+        <h1>Календарь встреч</h1>
         <p className="login-subtitle">
-          {isLogin ? 'Вход в систему' : 'Регистрация нового пользователя'}
+          {isLogin ? 'Вход в аккаунт' : 'Регистрация нового пользователя'}
         </p>
+
+        {!isLogin && (
+          <label>
+            Имя
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Иван Иванов"
+              required
+              autoComplete="name"
+            />
+          </label>
+        )}
 
         <label>
           Email
@@ -80,6 +89,12 @@ export default function LoginForm({ onAuth }) {
         <button type="button" className="button-link" onClick={switchMode}>
           {isLogin ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти'}
         </button>
+
+        {isLogin && (
+          <p className="login-hint">
+            Демо-доступ: admin@meetings.local / Admin123!
+          </p>
+        )}
       </form>
     </div>
   );

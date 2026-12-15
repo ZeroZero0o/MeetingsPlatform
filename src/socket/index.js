@@ -1,5 +1,6 @@
 const { Server } = require('socket.io');
-const { Message } = require('../../models');
+const jwt = require('jsonwebtoken');
+const { Message, User } = require('../../models');
 
 const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/;
 
@@ -11,27 +12,45 @@ function formatMessage(message) {
   return {
     id: message._id.toString(),
     meetingId: message.meetingId.toString(),
-    user: message.user,
+    user: message.user ? message.user.toString() : null,
+    name: message.name,
     text: message.text,
     createdAt: message.createdAt,
   };
 }
 
+// Проверяет JWT-токен и возвращает объект пользователя {id, name, email}.
+async function resolveUser(token) {
+  if (!token) return null;
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(payload.id).select('name email');
+    return user ? { id: user._id.toString(), name: user.name, email: user.email } : null;
+  } catch {
+    return null;
+  }
+}
+
 // Инициализирует Socket.IO поверх HTTP-сервера Express.
+// Отвечает за реалтайм-чат встреч (комнаты, история в MongoDB, typing)
+// и за присутствие (подключение/отключение пользователей).
 function initSocket(server) {
   const io = new Server(server, {
     cors: { origin: '*', methods: ['GET', 'POST'] },
   });
 
-  io.on('connection', (socket) => {
-    console.log('Пользователь подключился:', socket.id);
+  // Аутентификация сокета по JWT из handshake.auth.
+  io.use(async (socket, next) => {
+    const token = socket.handshake.auth && socket.handshake.auth.token;
+    socket.data.user = await resolveUser(token);
+    next();
+  });
 
-    // Уведомление всех о подключении.
-    io.emit('presence', {
-      type: 'connected',
-      socketId: socket.id,
-      online: io.engine.clientsCount,
-    });
+  io.on('connection', (socket) => {
+    const user = socket.data.user;
+
+    socket.emit('presence', { online: io.engine.clientsCount });
+    socket.broadcast.emit('presence', { online: io.engine.clientsCount });
 
     // Вход в комнату встречи + загрузка истории сообщений.
     socket.on('chat:join', async (payload) => {
@@ -41,18 +60,17 @@ function initSocket(server) {
         return;
       }
 
-      // Покидаем предыдущую комнату, если были в ней.
       if (socket.data.meetingId) {
         socket.leave(roomName(socket.data.meetingId));
       }
 
       socket.join(roomName(meetingId));
       socket.data.meetingId = meetingId;
-      socket.data.user = (payload && payload.user) || 'Аноним';
 
-      socket.to(roomName(meetingId)).emit('presence', {
+      const name = user ? user.name : 'Гость';
+      socket.to(roomName(meetingId)).emit('chat:presence', {
         type: 'joined',
-        user: socket.data.user,
+        user: name,
         meetingId,
       });
 
@@ -68,9 +86,9 @@ function initSocket(server) {
       const meetingId = socket.data.meetingId;
       if (!meetingId) return;
 
-      socket.to(roomName(meetingId)).emit('presence', {
+      socket.to(roomName(meetingId)).emit('chat:presence', {
         type: 'left',
-        user: socket.data.user || 'Аноним',
+        user: user ? user.name : 'Гость',
         meetingId,
       });
       socket.leave(roomName(meetingId));
@@ -84,8 +102,19 @@ function initSocket(server) {
       if (typeof meetingId !== 'string' || !OBJECT_ID_RE.test(meetingId)) return;
       if (typeof text !== 'string' || !text.trim()) return;
 
-      const user = String(payload.user || socket.data.user || 'Аноним').trim();
-      const message = await Message.create({ meetingId, user, text: text.trim() });
+      const trimmedText = text.trim();
+      if (trimmedText.length > 2000) {
+        socket.emit('chat:error', { message: 'Сообщение не должно превышать 2000 символов' });
+        return;
+      }
+
+      const name = user ? user.name : 'Гость';
+      const message = await Message.create({
+        meetingId,
+        user: user ? user.id : null,
+        name,
+        text: trimmedText,
+      });
 
       io.to(roomName(meetingId)).emit('chat:message', formatMessage(message));
     });
@@ -96,29 +125,20 @@ function initSocket(server) {
       if (typeof meetingId !== 'string' || !OBJECT_ID_RE.test(meetingId)) return;
 
       socket.to(roomName(meetingId)).emit('user:typing', {
-        user: socket.data.user || 'Аноним',
+        user: user ? user.name : 'Гость',
         meetingId,
       });
     });
 
     socket.on('disconnect', () => {
-      console.log('Пользователь отключился:', socket.id);
-
-      // Уведомление комнаты о выходе (если был в комнате).
       if (socket.data.meetingId) {
-        socket.to(roomName(socket.data.meetingId)).emit('presence', {
+        socket.to(roomName(socket.data.meetingId)).emit('chat:presence', {
           type: 'left',
-          user: socket.data.user || 'Аноним',
+          user: user ? user.name : 'Гость',
           meetingId: socket.data.meetingId,
         });
       }
-
-      // Глобальное уведомление об отключении.
-      io.emit('presence', {
-        type: 'disconnected',
-        socketId: socket.id,
-        online: io.engine.clientsCount,
-      });
+      socket.broadcast.emit('presence', { online: io.engine.clientsCount });
     });
   });
 

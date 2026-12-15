@@ -1,12 +1,21 @@
 {
   "name": "laba_ilia",
   "version": "1.0.0",
-  "description": "REST API системы управления собраниями и встречами (повестки, протоколы, встречи) на MongoDB + Mongoose",
+  "description": "Сервис календаря и назначения встреч (MongoDB + Mongoose + Express + Socket.IO)",
   "main": "server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed:mongo": "node seed.js"
+    "seed:mongo": "node seed.js",
+    "test": "jest"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 30000,
+    "modulePathIgnorePatterns": [
+      "<rootDir>/.kilo/",
+      "<rootDir>/client/"
+    ]
   },
   "keywords": [],
   "author": "",
@@ -21,6 +30,8 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2"
   }
 }

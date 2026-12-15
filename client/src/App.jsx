@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
 import LoginForm from './components/LoginForm.jsx';
-import MeetingList from './components/MeetingList.jsx';
-import MeetingChat from './components/MeetingChat.jsx';
+import Calendar from './components/Calendar.jsx';
 import { getToken, getStoredUser, clearAuth } from './api.js';
+import { disconnectSocket } from './socket.js';
 import './App.css';
 
 export default function App() {
   const [user, setUser] = useState(() => (getToken() ? getStoredUser() : null));
 
   useEffect(() => {
-    // Разлогинивание при недействительном токене (событие из api.js).
     function handleLogout() {
       setUser(null);
     }
@@ -19,6 +18,7 @@ export default function App() {
 
   function handleLogout() {
     clearAuth();
+    disconnectSocket();
     setUser(null);
   }
 
@@ -29,19 +29,17 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Система управления собраниями и встречами</h1>
-        <p className="app-subtitle">Лабораторная работа №7 — реальное время (WebSocket / Socket.IO)</p>
+        <div className="app-brand">
+          <h1>Календарь встреч</h1>
+        </div>
         <div className="app-user">
-          <span>{user.email}</span>
+          <span className="app-user-name">{user.name}</span>
           <button type="button" className="button-secondary" onClick={handleLogout}>
             Выйти
           </button>
         </div>
       </header>
-      <main className="app-main">
-        <MeetingList />
-        <MeetingChat user={user} />
-      </main>
+      <Calendar user={user} onUserUpdate={setUser} />
     </div>
   );
 }

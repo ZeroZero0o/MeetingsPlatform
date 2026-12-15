@@ -5,6 +5,7 @@ POST {{base}}/auth/register
 Content-Type: application/json
 
 {
+  "name": "Новый Пользователь",
   "email": "new.user@meetings.local",
   "password": "User12345"
 }
@@ -26,23 +27,37 @@ Content-Type: application/json
 GET {{base}}/profile
 Authorization: Bearer {{token}}
 
+### Обновить имя
+PATCH {{base}}/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Иванов Иван"
+}
+
+### Список пользователей (для выбора участников)
+GET {{base}}/users
+Authorization: Bearer {{token}}
+
+### Поиск пользователей
+GET {{base}}/users?search=Петров
+Authorization: Bearer {{token}}
+
 ### Описание API
 GET {{base}}/
 
-### Список встреч
+### Список всех встреч
 GET {{base}}/meetings
 
-### Встречи со статусом planned
-GET {{base}}/meetings?status=planned
+### Встречи в диапазоне (календарь)
+GET {{base}}/meetings?start=2026-12-14T00:00:00.000Z&end=2026-12-21T00:00:00.000Z
+
+### Поиск встреч
+GET {{base}}/meetings?search=планёрка
 
 ### Встреча по id
-GET {{base}}/meetings/1
-
-### Несуществующая встреча
-GET {{base}}/meetings/999
-
-### Некорректный id
-GET {{base}}/meetings/abc
+GET {{base}}/meetings/{{meetingId}}
 
 ### Создать встречу
 POST {{base}}/meetings
@@ -51,85 +66,43 @@ Content-Type: application/json
 
 {
   "title": "Ретроспектива спринта",
-  "date": "2026-10-17T08:00:00.000Z",
+  "start": "2026-12-18T08:00:00.000Z",
+  "end": "2026-12-18T09:00:00.000Z",
   "location": "Конференц-зал Б",
-  "organizer": "Сидорова А.А.",
-  "participants": ["Иванов И.И.", "Петров П.П."],
-  "status": "planned",
   "description": "Разбор итогов спринта",
-  "durationMin": 50
+  "color": "sage",
+  "attendees": []
 }
 
-### Создать встречу без обязательных полей
-POST {{base}}/meetings
+### Частично обновить встречу
+PATCH {{base}}/meetings/{{meetingId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "location": "Кабинет 12"
+  "title": "Ретроспектива спринта (перенесено)",
+  "start": "2026-12-18T10:00:00.000Z",
+  "end": "2026-12-18T11:00:00.000Z"
 }
 
-### Полностью обновить встречу
-PUT {{base}}/meetings/1
+### Отменить встречу
+PATCH {{base}}/meetings/{{meetingId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "title": "Планерка отдела разработки (обновлено)",
-  "date": "2026-10-10T07:30:00.000Z",
-  "location": "Конференц-зал А",
-  "organizer": "Иванов И.И.",
-  "participants": ["Петров П.П.", "Сидорова А.А.", "Кузнецов Д.А."],
-  "status": "in_progress",
-  "description": "Обсуждение итогов недели и плана спринта",
-  "durationMin": 45
+  "status": "cancelled"
+}
+
+### Ответ на приглашение (accepted / tentative / declined)
+POST {{base}}/meetings/{{meetingId}}/respond
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "accepted"
 }
 
 ### Удалить встречу
-DELETE {{base}}/meetings/1
+DELETE {{base}}/meetings/{{meetingId}}
 Authorization: Bearer {{token}}
-
-### Список повесток
-GET {{base}}/agendas
-
-### Повестка встречи 2
-GET {{base}}/agendas?meetingId=2
-
-### Создать повестку
-POST {{base}}/agendas
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "meetingId": 2,
-  "title": "Дополнительная повестка",
-  "items": [
-    { "order": 1, "topic": "Открытые вопросы", "speaker": "Петрова М.С.", "durationMin": 10 }
-  ]
-}
-
-### Список протоколов
-GET {{base}}/protocols
-
-### Протокол встречи 2
-GET {{base}}/protocols?meetingId=2
-
-### Создать протокол
-POST {{base}}/protocols
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "meetingId": 2,
-  "date": "2026-10-03T10:30:00.000Z",
-  "secretary": "Кузнецов Д.А.",
-  "attendees": ["Петрова М.С.", "Иванов И.И."],
-  "decisions": [
-    {
-      "text": "Подготовить отчёт по API",
-      "responsible": "Иванов И.И.",
-      "deadline": "2026-10-12"
-    }
-  ],
-  "summary": "Дополнительные поручения зафиксированы."
-}

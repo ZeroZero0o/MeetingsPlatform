@@ -2,10 +2,12 @@ services:
   mongo:
     image: mongo:7
     container_name: meetings-mongo
-    # В данном окружении bridge-сеть Docker не работает (не резолвится DNS
-    # и не пробрасываются порты), поэтому используем сеть хоста.
-    network_mode: host
+    environment:
+      MONGO_INITDB_DATABASE: meetings
+    ports:
+      - "27017:27017"
     volumes:
+      # Том для сохранения данных БД между перезапусками.
       - meetings_mongodata:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
@@ -18,21 +20,23 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: meetings-api
-    network_mode: host
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: 3000
-      MONGO_URI: mongodb://localhost:27017/meetings
+      MONGO_URI: mongodb://mongo:27017/meetings
       JWT_SECRET: ${JWT_SECRET:-meetings-course-jwt-secret-7f3a9c2e1b}
-    volumes:
-      # Исходники монтируются для hot-reload (nodemon).
-      # node_modules берётся из образа.
-      - ./src:/app/src
-      - ./models:/app/models
-      - ./seed.js:/app/seed.js
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-Календарь встреч <onboarding@resend.dev>}
+    ports:
+      - "3000:3000"
     depends_on:
       mongo:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   client:
@@ -40,16 +44,23 @@ services:
       context: ./client
       dockerfile: Dockerfile
     container_name: meetings-client
-    network_mode: host
-    volumes:
-      # Монтируются только исходники для hot-reload (Vite HMR).
-      # node_modules берётся из образа.
-      - ./client/src:/app/src
-      - ./client/index.html:/app/index.html
-      - ./client/vite.config.js:/app/vite.config.js
-      - ./client/.env:/app/.env
+    ports:
+      - "80:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Дополнительный сервис: веб-интерфейс для просмотра MongoDB.
+  mongo-express:
+    image: mongo-express:latest
+    container_name: meetings-mongo-express
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/meetings
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mongo
     restart: unless-stopped
 
 volumes:

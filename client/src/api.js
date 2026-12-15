@@ -13,7 +13,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Перехватчик ответа: при 401 (токен недействителен/просрочен) разлогиниваемся.
+// Перехватчик ответа: при 401 разлогиниваемся.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -25,7 +25,7 @@ api.interceptors.response.use(
   },
 );
 
-// --- Работа с аутентификацией ---
+// --- Хранилище аутентификации ---
 
 export function getToken() {
   return localStorage.getItem('token');
@@ -50,7 +50,6 @@ export function clearAuth() {
   localStorage.removeItem('user');
 }
 
-// Извлекает человекочитаемое сообщение об ошибке из ответа axios.
 export function getErrorMessage(error) {
   return error?.response?.data?.error || error?.message || 'Сетевая ошибка';
 }
@@ -62,14 +61,28 @@ export async function login(email, password) {
   return data; // { token, user }
 }
 
-export async function register(email, password) {
-  const { data } = await api.post('/auth/register', { email, password });
+export async function register(name, email, password) {
+  const { data } = await api.post('/auth/register', { name, email, password });
+  return data; // { token, user }
+}
+
+// --- Profile API ---
+
+export async function updateProfile(name) {
+  const { data } = await api.patch('/profile', { name });
+  return data;
+}
+
+// --- Users API ---
+
+export async function fetchUsers(search = '', signal) {
+  const { data } = await api.get('/users', { params: { search }, signal });
   return data;
 }
 
 // --- Meetings API ---
 
-// params: { search, status, organizer, ... }; signal — для отмены запроса.
+// params: { start, end, search }; signal — для отмены запроса.
 export async function fetchMeetings(params = {}, signal) {
   const { data } = await api.get('/meetings', { params, signal });
   return data;
@@ -85,7 +98,17 @@ export async function updateMeeting(id, payload) {
   return data;
 }
 
+export async function patchMeeting(id, payload) {
+  const { data } = await api.patch(`/meetings/${id}`, payload);
+  return data;
+}
+
 export async function deleteMeeting(id) {
   const { data } = await api.delete(`/meetings/${id}`);
+  return data;
+}
+
+export async function respondToMeeting(id, status) {
+  const { data } = await api.post(`/meetings/${id}/respond`, { status });
   return data;
 }
