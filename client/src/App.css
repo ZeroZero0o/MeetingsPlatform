@@ -1227,18 +1227,199 @@ button:disabled {
 
 /* --- Адаптивность --- */
 
+button,
+a,
+.month-event,
+.tg-event {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Планшеты и меньше: убираем сайдбар. */
 @media (max-width: 900px) {
   .sidebar {
     display: none;
   }
+  .calendar-main {
+    padding: 12px 10px;
+  }
 }
 
+/* Телефоны. */
 @media (max-width: 640px) {
+  .app-header {
+    padding: 10px 14px;
+  }
+  .app-brand h1 {
+    font-size: 1.05rem;
+  }
+  .app-user {
+    gap: 8px;
+  }
+  .app-user button {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+  }
+
+  .calendar-main {
+    padding: 8px 6px 16px;
+  }
+
+  /* Панель инструментов */
   .toolbar {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .toolbar-left {
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .toolbar-title {
+    font-size: 1.05rem;
+  }
+  .toolbar-right {
+    gap: 8px;
+  }
+  .view-switcher {
+    flex: 1;
+  }
+  .view-switcher button {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 0.82rem;
+  }
+  .toolbar-right .button-primary {
+    padding: 8px 14px;
+    white-space: nowrap;
+  }
+
+  /* Месяц: компактные ячейки, события — цветными точками */
+  .month-grid {
+    grid-auto-rows: minmax(58px, 1fr);
+  }
+  .month-cell {
+    padding: 4px 2px;
+    gap: 3px;
+  }
+  .month-day-number {
+    width: 22px;
+    height: 22px;
+    font-size: 0.76rem;
+  }
+  .month-weekday {
+    font-size: 0.62rem;
+    padding: 5px 2px;
+  }
+  .month-events {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 3px;
+    align-content: flex-start;
+  }
+  .month-event {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .month-event-time,
+  .month-event-title {
+    display: none;
+  }
+  .month-event-more {
+    font-size: 0.62rem;
+    width: 100%;
+    padding-left: 0;
+  }
+
+  /* Сетка времени (неделя/день) */
+  .tg-header,
+  .tg-body {
+    grid-template-columns: 42px repeat(var(--cols, 7), 1fr);
+  }
+  .tg-gutter {
+    width: 42px;
+  }
+  .tg-hour-label {
+    font-size: 0.58rem;
+  }
+  .tg-day-head {
+    padding: 4px 2px;
+  }
+  .tg-day-name {
+    font-size: 0.58rem;
+  }
+  .tg-day-number {
+    font-size: 1rem;
+    width: 24px;
+    height: 24px;
+  }
+  .tg-all-day {
+    font-size: 0.6rem;
+    padding: 1px 3px;
+  }
+  .tg-event {
+    font-size: 0.6rem;
+    padding: 1px 3px;
+    border-left-width: 2px;
+    border-radius: 3px;
+  }
+  .tg-event-time {
+    display: none;
+  }
+
+  /* Форма события */
+  .event-form {
+    padding: 14px 16px;
   }
   .field-row {
     grid-template-columns: 1fr;
+  }
+
+  /* Модальные окна — нижний шторкой */
+  .modal-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .modal,
+  .modal-detail {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+    max-height: 94vh;
+    overflow-y: auto;
+  }
+  .modal-detail {
+    overflow-y: auto;
+  }
+
+  .chat-body {
+    height: 180px;
+  }
+
+  /* Вход */
+  .login-page {
+    padding: 16px;
+  }
+  .login-card {
+    padding: 20px;
+  }
+}
+
+/* Очень узкие экраны. */
+@media (max-width: 480px) {
+  .app-user-name {
+    display: none;
+  }
+  .nav-arrows button {
+    width: 30px;
+    height: 30px;
+  }
+  .toolbar-left .button-secondary {
+    padding: 6px 10px;
+    font-size: 0.82rem;
   }
 }

@@ -1,7 +1,9 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  // Пустая строка → относительные URL (тот же origin): в проде их
+  // проксирует nginx, в dev — Vite. Иначе берём явный VITE_API_URL.
+  baseURL: import.meta.env.VITE_API_URL || '',
 });
 
 // Перехватчик запроса: автоматически подставляет JWT-токен из localStorage.
